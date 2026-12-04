@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,18 +31,23 @@
 
     <script src="js/players.js" defer></script>
     <script src="js/script.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 </head>
 
 <body>
     <header>
         <nav class="navbar" aria-label="شريط الأدوات">
             <a href="./" aria-label="الاتحاد الأردني لكرة القدم"><img src="img/logo.png" alt="" class="logo"></a>
-            <label class="search">
-                <span class="sr-only" data-i18n="searchLabel">ابحث عن لاعب</span>
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input id="search" type="search" data-i18n-ph="ph" placeholder="ابحث عن لاعب..." autocomplete="off">
-            </label>
+            <div class="search" id="searchBox">
+                <button type="button" id="searchToggle" class="search-toggle" data-i18n-aria="searchLabel"
+                    aria-label="ابحث عن لاعب أو مدرب">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                </button>
+                <input id="search" type="search" data-i18n-ph="ph" data-i18n-aria="searchLabel"
+                    placeholder="ابحث عن لاعب أو مدرب..." aria-label="ابحث عن لاعب أو مدرب" autocomplete="off">
+                <button type="button" id="searchClose" class="search-close" data-i18n-aria="close" aria-label="إغلاق">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
             <button type="button" id="langBtn" class="lang-btn" data-i18n-aria="langAria"
                 aria-label="English">EN</button>
             <div class="socials">
@@ -66,30 +72,8 @@
         </div>
 
         <div class="side">
-            <section class="block" id="family">
-                <h2 data-i18n="family">العائلة الهاشمية</h2>
-                <div class="cards">
-                    <article class="staff-card">
-                        <img src="img/king.jpg" data-i18n-alt="kingAlt" alt="جلالة الملك عبدالله الثاني" width="60"
-                            height="60">
-                        <div>
-                            <span class="role" data-i18n="kingRole">جلالة الملك</span>                            
-                            <h3 data-i18n="king">عبدالله الثاني بن الحسين</h3>
-                        </div>
-                    </article>
-                    <article class="staff-card">
-                        <img src="img/prince.jpg" data-i18n-alt="princeAlt" alt="سمو ولي العهد الحسين بن عبدالله الثاني"
-                            width="60" height="60">
-                        <div>
-                            <span class="role" data-i18n="princeRole">سمو ولي العهد</span>
-                            <h3 data-i18n="prince">الحسين بن عبدالله الثاني</h3>
-                        </div>
-                    </article>
-                </div>
-            </section>
-
             <section class="block" id="staff-section">
-                <h2 data-i18n="staff">أبرز مدربين المنتخب</h2>
+                <h2 data-i18n="staff">أبرز المدربين</h2>
                 <div class="bench-list" id="staff"></div>
             </section>
 
@@ -97,7 +81,7 @@
                 <h2 data-i18n="bench">دكة البدلاء</h2>
                 <p class="hint" data-i18n="hint">اضغط على أي لاعب في الملعب أو الدكة لعرض تفاصيله</p>
                 <div class="bench-list" id="bench"></div>
-                <p id="empty" data-i18n="empty" hidden>لا يوجد لاعب مطابق. جرّب اسماً أو نادياً آخر.</p>
+                <p id="empty" data-i18n="empty" hidden>لا يوجد لاعب أو مدرب مطابق. جرّب اسماً آخر.</p>
                 <noscript>
                     <p class="empty">فعّل JavaScript لعرض قائمة اللاعبين.</p>
                 </noscript>
@@ -105,7 +89,7 @@
         </div>
     </main>
 
-    <dialog id="dialog" class="dlg" aria-label="Details">
+    <dialog id="dialog" class="dlg" data-i18n-aria="details" aria-label="التفاصيل">
         <button class="close" type="button" data-i18n-aria="close" aria-label="إغلاق"><i
                 class="fa-solid fa-xmark"></i></button>
         <div id="dialogBody"></div>
@@ -114,4 +98,5 @@
         <p dir="ltr">Eng-Najem Haddadin &copy; <span id="currentYear"></span></p>
     </footer>
 </body>
+
 </html>
