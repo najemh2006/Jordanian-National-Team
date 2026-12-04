@@ -11,6 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchEl = $("#search");
     const dialog = $("#dialog");
     const langBtn = $("#langBtn");
+    const navbar = $(".navbar");
+    const searchBox = $("#searchBox");
+    const searchClose = $("#searchClose");
 
     if (!pitch || typeof SQUAD === "undefined" || typeof STAFF === "undefined" || !Array.isArray(SQUAD) || !Array.isArray(STAFF)) {
         console.error("تعذّر تحميل بيانات اللاعبين أو عناصر الصفحة.");
@@ -18,23 +21,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const formations = typeof FORMATIONS !== "undefined" ? FORMATIONS : {};
+    const englishPlayers = typeof EN !== "undefined" ? EN : {};
+
     const translations = {
         ar: {
-            searchLabel: "ابحث عن لاعب",
-            ph: "ابحث عن لاعب...",
+            searchLabel: "ابحث عن لاعب أو مدرب",
+            ph: "ابحث عن لاعب أو مدرب...",
             langAria: "التبديل إلى الإنجليزية",
             pitchLabel: "تشكيل المنتخب",
-            family: "العائلة الهاشمية",
-            king: "عبدالله الثاني",
-            kingRole: "جلالة الملك",
-            kingAlt: "جلالة الملك عبدالله الثاني",
-            prince: "الحسين بن عبدالله الثاني",
-            princeRole: "سمو ولي العهد",
-            princeAlt: "سمو ولي العهد الحسين بن عبدالله الثاني",
-            staff: "أبرز المدربين ",
+            staff: "أبرز المدربين",
             bench: "دكة البدلاء",
             hint: "اضغط على أي لاعب في الملعب أو الدكة لعرض تفاصيله",
-            empty: "لا يوجد لاعب مطابق. جرّب اسماً أو نادياً آخر.",
+            empty: "لا يوجد لاعب أو مدرب مطابق. جرّب اسماً آخر.",
+            details: "التفاصيل",
             position: "المركز",
             club: "النادي",
             age: "العمر",
@@ -43,25 +42,19 @@ document.addEventListener("DOMContentLoaded", () => {
             captain: "قائد المنتخب",
             close: "إغلاق",
             year: "سنة",
-            formerCoach: "المدرب السابق",
-            allPlayers: "جميع اللاعبين"
+            rip: "رحمه الله",
+            lifespan: "عاش بين عامَي",
         },
         en: {
-            searchLabel: "Search for a player",
-            ph: "Search players or clubs...",
+            searchLabel: "Search for a player or coach",
+            ph: "Search players or coaches...",
             langAria: "Switch to Arabic",
             pitchLabel: "Jordan national team formation",
-            family: "The Hashemite Family",
-            king: "Abdullah II",
-            kingRole: "His Majesty the King",
-            kingAlt: "His Majesty King Abdullah II",
-            prince: "Hussein bin Abdullah II",
-            princeRole: "Crown Prince",
-            princeAlt: "His Royal Highness Crown Prince Hussein",
             staff: "Coaching Staff",
             bench: "Substitutes",
             hint: "Select a player on the pitch or bench to view details",
-            empty: "No matching player. Try another name or club.",
+            empty: "No matching player or coach. Try another name.",
+            details: "Details",
             position: "Position",
             club: "Club",
             age: "Age",
@@ -70,17 +63,27 @@ document.addEventListener("DOMContentLoaded", () => {
             captain: "Team Captain",
             close: "Close",
             year: "years",
-            formerCoach: "Former coach",
-            allPlayers: "All players"
+            rip: "Deceased",
+            lifespan: "He lived between the years",
         }
     };
 
-    const englishPlayers = typeof EN !== "undefined" ? EN : {};
     let language = "ar";
     let currentFormation = "4-3-3";
     let closing = false;
     let searchQuery = "";
-    let lineup = Array(11).fill(null);
+    let lineup = [];
+
+    /* ---------- أدوات مساعدة ---------- */
+    const t = key => translations[language][key] || key;
+
+    const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+
+    const norm = value => String(value)
+        .normalize("NFD").replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
+        .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
 
     const age = iso => {
         if (!iso) return "—";
@@ -91,30 +94,44 @@ document.addEventListener("DOMContentLoaded", () => {
         return result;
     };
 
-    const t = key => translations[language][key] || key;
-    const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[ch]));
+    const lifeInfo = person => {
+        if (!person.died) {
+            const years = age(person.born);
+            return {
+                cardText: `<b class="num" data-to="${years}">${years}</b> ${t("year")}`,
+                modalRow: `<div><dt>${t("age")}</dt><dd>${years} ${t("year")}</dd></div>`
+            };
+        }
+        const bYear = person.born ? person.born.split("-")[0] : "";
+        const dYear = typeof person.died === "string" ? person.died.split("-")[0] : "";
+        const range = bYear && dYear ? `${bYear} - ${dYear}` : "";
 
-    const playerText = (player, field) => {
-        if (language === "ar") return player[field] || "";
-        const translated = englishPlayers[player.img];
-        if (!translated) return player[field] || "";
-        return field === "name" ? translated[0] :
-            field === "pos" ? translated[1] :
-                field === "club" ? translated[2] : player[field] || "";
+        return {
+            cardText: language === "ar" ? t("rip") : (range || t("rip")),
+            modalRow: range
+                ? `<div><dt>${t("lifespan")}</dt><dd dir="ltr">${range}</dd></div>`
+                : ""
+        };
     };
+
+    /* ---------- النصوص حسب اللغة ---------- */
+    const FIELD = { name: 0, pos: 1, club: 2 };
+
+    const playerText = (player, field) => language === "ar"
+        ? player[field] || ""
+        : englishPlayers[player.img]?.[FIELD[field]] ?? player[field] ?? "";
 
     const staffText = (member, field) => {
         if (language === "en" && member.en?.[field]) return member.en[field];
         return member[field] || "";
     };
 
-    const currentCoords = () => (formations[currentFormation] || formations["4-3-3"]).coords;
+    /* ---------- التشكيلة ---------- */
+    const currentFormationData = () => formations[currentFormation] || formations["4-3-3"];
+    const currentCoords = () => currentFormationData().coords;
 
     const buildLineup = () => {
-        const formation = formations[currentFormation] || formations["4-3-3"];
-        lineup = formation.players.map(img => {
+        lineup = currentFormationData().players.map(img => {
             const index = SQUAD.findIndex(player => player.img === img);
             if (index === -1) console.warn("لاعب غير موجود في SQUAD:", img);
             return index;
@@ -123,28 +140,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const positionMarkup = (slot, playerIndex, coords) => {
         const player = SQUAD[playerIndex];
-        if (!player) return ""; // الحماية في حال عدم وجود لاعب مخصص للخانة
+        if (!player) return "";
         const xy = coords[slot] || [50, 50];
-        const searchable = playerText(player, "name");
+        const name = playerText(player, "name");
         return `
-            <button type="button" class="pl pin" data-slot="${slot}" data-i="${playerIndex}" data-search="${escapeHTML(searchable)}"
+            <button type="button" class="pl pin" data-slot="${slot}" data-i="${playerIndex}" data-search="${escapeHTML(name)}"
                 style="--x:${xy[0]}%;--y:${xy[1]}%;--d:${slot * 45}ms"
-                aria-label="${escapeHTML(`${playerText(player, "name")}, ${playerText(player, "pos")}`)}">
+                aria-label="${escapeHTML(`${name}, ${playerText(player, "pos")}`)}">
                 <span class="face">
                     <img src="players/${escapeHTML(player.img)}" alt="" width="76" height="76" loading="lazy">
                     ${player.captain ? `<i class="cap" title="${t("captain")}">C</i>` : ""}
                 </span>
-                <span class="name">${escapeHTML(playerText(player, "name"))}</span>
+                <span class="name">${escapeHTML(name)}</span>
             </button>`;
     };
 
-    const benchMarkup = (player, index) => {
+    const benchMarkup = (player, index, order) => {
         const ageValue = age(player.born);
-        const searchable = `${playerText(player, "name")} ${playerText(player, "pos")} ${playerText(player, "club")}`;
+        const name = playerText(player, "name");
         return `
-            <button type="button" class="pl sub" data-i="${index}" data-search="${escapeHTML(searchable)}" style="--k:${index}">
+            <button type="button" class="pl sub" data-i="${index}" data-search="${escapeHTML(name)}" style="--k:${order}">
                 <img src="players/${escapeHTML(player.img)}" alt="" width="52" height="52" loading="lazy">
-                <span><strong>${escapeHTML(playerText(player, "name"))}</strong>
+                <span><strong>${escapeHTML(name)}</strong>
                 <small>${escapeHTML(playerText(player, "pos"))} • <b class="num" data-to="${ageValue}">${ageValue}</b> ${t("year")}</small></span>
             </button>`;
     };
@@ -192,36 +209,43 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const renderBench = () => {
-        const starters = new Set(lineup.filter(index => index !== null));
-        bench.innerHTML = SQUAD.map((player, index) => starters.has(index) ? "" : benchMarkup(player, index)).join("");
+        const starters = new Set(lineup.filter(index => index >= 0));
+        bench.innerHTML = SQUAD
+            .map((player, index) => ({ player, index }))
+            .filter(({ index }) => !starters.has(index))
+            .sort((a, b) => playerText(a.player, "name").localeCompare(playerText(b.player, "name"), language))
+            .map(({ player, index }, order) => benchMarkup(player, index, order))
+            .join("");
         applySearch();
     };
 
     const renderStaff = () => {
-        $("#staff").innerHTML = STAFF.map((member, index) => `
-            <button type="button" class="sub staff-item" data-staff="${index}" style="--k:${index}">
+        $("#staff").innerHTML = STAFF
+            .map((member, index) => ({ member, index }))
+            .sort((a, b) => staffText(a.member, "name").localeCompare(staffText(b.member, "name"), language))
+            .map(({ member, index }, order) => {
+                const name = staffText(member, "name");
+                return `
+            <button type="button" class="pl sub staff-item" data-staff="${index}" data-search="${escapeHTML(name)}" style="--k:${order}">
                 <img src="${escapeHTML(member.img)}" alt="" width="52" height="52" loading="lazy">
-                <span><strong>${escapeHTML(staffText(member, "name"))}</strong>
-                <small>${escapeHTML(staffText(member, "tag"))} •
-                <b class="num" data-to="${age(member.born)}">${age(member.born)}</b> ${t("year")}</small></span>
-            </button>`).join("");
+                <span><strong>${escapeHTML(name)}</strong>
+                <small>${escapeHTML(staffText(member, "tag"))} • ${lifeInfo(member).cardText}</small></span>
+            </button>`;
+            }).join("");
+        applySearch();
     };
 
-    const applySearch = () => {
+    /* ---------- البحث: أسماء اللاعبين والمدربين فقط ---------- */
+    function applySearch() {
         let found = 0;
         $$(".pl").forEach(element => {
-            const text = norm(element.dataset.search || "");
-            const matches = !searchQuery || text.includes(searchQuery);
+            const matches = !searchQuery || norm(element.dataset.search || "").includes(searchQuery);
             element.classList.toggle("dim", !matches);
             element.classList.toggle("match", Boolean(searchQuery) && matches);
             if (matches) found++;
         });
         emptyEl.hidden = found > 0;
-    };
-
-    const norm = value => String(value)
-        .normalize("NFD").replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
-        .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").toLowerCase();
+    }
 
     const updateStaticLanguage = () => {
         document.documentElement.lang = language;
@@ -232,12 +256,8 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         $$("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
         $$("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
-        $$("[data-i18n-alt]").forEach(el => el.alt = t(el.dataset.i18nAlt));
-        $("#empty").textContent = t("empty");
-       langBtn.textContent = language === "ar" ? "EN" : "ع";
-        langBtn.setAttribute("aria-label", t("langAria"));
+        langBtn.textContent = language === "ar" ? "EN" : "ع";
         document.title = language === "ar" ? "النشامى - المنتخب الأردني" : "Al-Nashama - Jordan National Team";
-        searchEl.value = searchEl.value;
 
         $$(".pin", pitch).forEach(pin => {
             const player = SQUAD[Number(pin.dataset.i)];
@@ -252,8 +272,8 @@ document.addEventListener("DOMContentLoaded", () => {
         renderStaff();
     };
 
+    /* ---------- نافذة التفاصيل ---------- */
     const openPlayer = player => {
-        const playerAge = age(player.born);
         $("#dialogBody").innerHTML = `
             <img src="players/${escapeHTML(player.img)}" alt="${escapeHTML(playerText(player, "name"))}">
             <div class="d-info">
@@ -262,7 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <dl>
                     <div><dt>${t("position")}</dt><dd>${escapeHTML(playerText(player, "pos"))}</dd></div>
                     <div><dt>${t("club")}</dt><dd>${escapeHTML(playerText(player, "club"))}</dd></div>
-                    <div><dt>${t("age")}</dt><dd><b class="num">${playerAge}</b> ${t("year")}</dd></div>
+                    <div><dt>${t("age")}</dt><dd><b class="num">${age(player.born)}</b> ${t("year")}</dd></div>
                 </dl>
             </div>`;
         dialog.showModal();
@@ -275,7 +295,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <h3>${escapeHTML(staffText(member, "name"))}</h3>
                 <dl>
                     <div><dt>${t("nationality")}</dt><dd>${escapeHTML(staffText(member, "nation"))}</dd></div>
-                    <div><dt>${t("age")}</dt><dd>${age(member.born)} ${t("year")}</dd></div>
+                    ${lifeInfo(member).modalRow}
                     <div><dt>${t("period")}</dt><dd>${escapeHTML(staffText(member, "period"))}</dd></div>
                 </dl>
                 ${staffText(member, "quote") ? `<blockquote class="d-quote">“${escapeHTML(staffText(member, "quote"))}”</blockquote>` : ""}
@@ -283,22 +303,39 @@ document.addEventListener("DOMContentLoaded", () => {
         dialog.showModal();
     };
 
-    const closeModal = target => {
-        if (!target.open || closing) return;
+    const closeModal = () => {
+        if (!dialog.open || closing) return;
         closing = true;
-        target.classList.add("closing");
+        dialog.classList.add("closing");
         setTimeout(() => {
-            target.classList.remove("closing");
-            target.close();
+            dialog.classList.remove("closing");
+            dialog.close();
             closing = false;
         }, reduced ? 0 : 230);
     };
 
+    /* ---------- البحث في الشريط العلوي ---------- */
+    const openSearch = () => {
+        navbar.classList.add("search-open");
+        searchEl.focus();
+    };
+
+    const closeSearch = (clear = true) => {
+        if (clear && searchEl.value) {
+            searchEl.value = "";
+            searchQuery = "";
+            applySearch();
+        }
+        navbar.classList.remove("search-open");
+    };
+
+    /* ---------- التشغيل الأولي ---------- */
     buildLineup();
     renderPitch(true);
     renderBench();
     renderStaff();
 
+    /* ---------- الأحداث ---------- */
     // تبديل الخطة
     $$(".seg button").forEach(button => {
         button.addEventListener("click", () => {
@@ -313,7 +350,6 @@ document.addEventListener("DOMContentLoaded", () => {
             buildLineup();
             updatePitch();
             renderBench();
-            pitch.dataset.formation = next;
         });
     });
 
@@ -327,25 +363,39 @@ document.addEventListener("DOMContentLoaded", () => {
         applySearch();
     });
 
+    searchEl.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeSearch(true);
+    });
+
+    searchBox.addEventListener("click", event => {
+        if (!event.target.closest("#searchClose")) openSearch();
+    });
+
+    searchClose.addEventListener("click", () => closeSearch(true));
+
     document.addEventListener("click", event => {
+        // إغلاق البحث على الجوال عند النقر خارجه وهو فارغ
+        if (navbar.classList.contains("search-open") && !navbar.contains(event.target) && !searchEl.value.trim()) {
+            closeSearch(false);
+        }
+
         const staffButton = event.target.closest("[data-staff]");
         if (staffButton) {
             openStaff(STAFF[Number(staffButton.dataset.staff)]);
             return;
         }
+
         const playerButton = event.target.closest("#bench .pl");
         if (playerButton) openPlayer(SQUAD[Number(playerButton.dataset.i)]);
     });
 
-    [dialog].forEach(modal => {
-        $(".close", modal).addEventListener("click", () => closeModal(modal));
-        modal.addEventListener("click", event => {
-            if (event.target === modal) closeModal(modal);
-        });
-        modal.addEventListener("cancel", event => {
-            event.preventDefault();
-            closeModal(modal);
-        });
+    $(".close", dialog).addEventListener("click", closeModal);
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog) closeModal();
+    });
+    dialog.addEventListener("cancel", event => {
+        event.preventDefault();
+        closeModal();
     });
 
     langBtn.addEventListener("click", () => {
@@ -357,4 +407,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // تحديث سنة حقوق النشر تلقائياً
     const yearEl = $("#currentYear");
     if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    window.addEventListener("scroll", () => {
+        navbar.classList.toggle("scrolled", window.scrollY > 12);
+    }, { passive: true });
 });
