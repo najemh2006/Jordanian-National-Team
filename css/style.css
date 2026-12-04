@@ -2,11 +2,10 @@
 :root {
     --red: #CE1126;
     --red-dark: #a70f20;
-    --wine: #7a0c1a;
     --green: #007A3D;
     --soft: #f1f1f1;
     --nav-h: 64px;
-    --gutter: 40px;
+    --gutter: clamp(14px, 4vw, 40px);
 }
 
 * {
@@ -38,15 +37,6 @@ img {
     outline-offset: 3px;
 }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-}
-
 /* ========== Navbar ========== */
 .navbar {
     position: fixed;
@@ -55,20 +45,137 @@ img {
     z-index: 999;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 0 24px;
-    background: rgba(255, 255, 255, .88);
-    backdrop-filter: blur(8px);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, .15);
+    gap: 12px;
+    padding: 0 clamp(14px, 3vw, 28px);
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0, 0, 0, .06);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+}
+
+.navbar>a {
+    flex: none;
+    display: flex;
+    align-items: center;
 }
 
 .logo {
-    height: 40px;
+    height: 38px;
     width: auto;
 }
 
-.socials {
+/* ========== حقل البحث ========== */
+.search {
+    flex: 1;
+    min-width: 0;
+    max-width: 380px;
+    margin-inline: auto;
     display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 999px;
+    background: #f7f7f7;
+    color: #777;
+    transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+.search:focus-within {
+    background: #fff;
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(206, 17, 38, .1);
+    color: var(--red);
+}
+
+.search-toggle,
+.search-close {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.search-toggle {
+    font-size: 15px;
+    pointer-events: none;
+}
+
+.search-close {
+    display: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: #666;
+    font-size: 13px;
+    transition: background-color .2s, color .2s;
+}
+
+.search-close:hover {
+    background: #eee;
+    color: var(--red);
+}
+
+/* يظهر زر المسح على سطح المكتب فقط عند كتابة نص */
+.search:has(input:not(:placeholder-shown)) .search-close {
+    display: grid;
+}
+
+.search input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: #000;
+}
+
+.search input::placeholder {
+    color: #888;
+}
+
+.search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* ========== أزرار اللغة والتواصل ========== */
+.lang-btn {
+    flex: none;
+    height: 38px;
+    min-width: 42px;
+    padding: 0 12px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .25s ease, color .25s ease, background-color .25s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lang-btn:hover {
+    border-color: var(--red);
+    color: var(--red);
+}
+
+.socials {
+    flex: none;
+    display: flex;
+    align-items: center;
     gap: 8px;
 }
 
@@ -79,34 +186,102 @@ img {
     height: 38px;
     border-radius: 50%;
     background: var(--green);
-    color: var(--soft);
-    font-size: 18px;
+    color: #fff;
+    font-size: 17px;
     text-decoration: none;
-    transition: transform .25s, background-color .25s, color .25s;
+    transition: background-color .25s ease, color .25s ease, box-shadow .25s ease, transform .2s ease;
 }
 
 .socials a:hover {
     background: #fff;
     color: var(--green);
-    box-shadow: inset 0 0 0 2px var(--green);
-    transition: 0.3s;
+    box-shadow: inset 0 0 0 1.5px var(--green);
 }
 
-.lang-btn {
-    height: 38px;
-    min-width: 42px;
-    padding: 0 12px;
-    border: 2px solid #ddd;
-    border-radius: 999px;
-    background: #fff;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    transition: border-color .2s;
-}
+/* ========== تجاوب الشريط على الهواتف (<= 640px) ========== */
+@media (max-width: 640px) {
+    .navbar {
+        gap: 6px;
+        padding: 0 12px;
+    }
 
-.lang-btn:hover {
-    border-color: var(--red);
+    .logo {
+        height: 34px;
+    }
+
+    .navbar:not(.search-open) .search {
+        flex: 0 0 38px;
+        width: 38px;
+        min-width: 38px;
+        max-width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+        margin-inline-start: auto;
+        margin-inline-end: 0;
+        justify-content: center;
+        background: #fff;
+        color: #111;
+        cursor: pointer;
+    }
+
+    .navbar:not(.search-open) .search input,
+    .navbar:not(.search-open) .search .search-close {
+        display: none;
+    }
+
+    .navbar:not(.search-open) .search .search-toggle {
+        pointer-events: auto;
+        width: 100%;
+        height: 100%;
+    }
+
+    .navbar .lang-btn {
+        width: 38px;
+        min-width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: 50%;
+        font-size: 13px;
+    }
+
+    .navbar .socials {
+        gap: 6px;
+    }
+
+    .navbar .socials a {
+        width: 38px;
+        height: 38px;
+        font-size: 16px;
+    }
+
+    /* عند فتح البحث على الجوال */
+    .navbar.search-open .lang-btn,
+    .navbar.search-open .socials {
+        display: none;
+    }
+
+    .navbar.search-open .search {
+        flex: 1 1 auto;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 999px;
+        justify-content: flex-start;
+        background: #fff;
+        border-color: var(--red);
+        color: var(--red);
+    }
+
+    .navbar.search-open .search input {
+        display: block;
+    }
+
+    .navbar.search-open .search .search-close {
+        display: grid;
+    }
 }
 
 /* ========== التخطيط: الملعب أقصى اليمين والأقسام بجانبه ========== */
@@ -120,25 +295,19 @@ img {
     align-items: start;
 }
 
-.cards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
-}
-
 @media (min-width: 1001px) {
     .layout {
         grid-template-columns: min(700px, 55%) minmax(0, 1fr);
-    }
-
-    .pitch {
-        width: 100%;
-        margin-inline: 0;
+        align-items: stretch;
     }
 }
 
 .block {
     padding: 0 0 28px;
+}
+
+.block:last-child {
+    padding-bottom: 0;
 }
 
 .block h2 {
@@ -171,74 +340,6 @@ img {
     animation: pinPop .4s ease backwards;
 }
 
-.search {
-    flex: 1;
-    max-width: 340px;
-    margin-inline: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 42px;
-    padding: 0 16px;
-    border: 2px solid #ddd;
-    border-radius: 999px;
-    background: #fff;
-    color: #666;
-}
-
-.search:focus-within {
-    border-color: var(--red);
-}
-
-.search input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: 0;
-    background: none;
-    font: inherit;
-    color: #000;
-}
-
-/* ========== الجهاز الفني ========== */
-.staff-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 16px;
-    border: 2px solid #eee;
-    border-radius: 16px;
-}
-
-.staff-card img {
-    width: 60px;
-    height: 60px;
-    flex: none;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.staff-card h3 {
-    font-size: 18px;
-    line-height: 1.4;
-}
-
-.staff-card p {
-    color: #555;
-    font-size: 14px;
-}
-
-.role {
-    display: inline-block;
-    margin: 2px 0 4px;
-    padding: 0 12px;
-    border-radius: 999px;
-    background: var(--red);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-}
-
 /* ========== الملعب ========== */
 .pitch-col {
     display: grid;
@@ -262,7 +363,7 @@ img {
     padding: 4px;
     border-radius: 999px;
     background: var(--soft);
-    z-index: 1; /* لعزل الطبقات */
+    z-index: 1;
     isolation: isolate;
 }
 
@@ -272,42 +373,40 @@ img {
     position: absolute;
     top: 4px;
     bottom: 4px;
-    width: calc((100% - 8px) / 3); /* العرض هو ثلث الشريط */
+    width: calc((100% - 8px) / 3);
     background: var(--red);
     border-radius: 999px;
-    z-index: -1; /* لتبقى خلف النص */
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: -1;
+    transition: transform .35s cubic-bezier(.4, 0, .2, 1);
 }
 
-/* اتجاه الحركة للغة العربية (RTL) */
 html[dir="rtl"] .seg::before {
     right: 4px;
     transform: translateX(calc(var(--idx, 0) * -100%));
 }
 
-/* اتجاه الحركة للغة الإنجليزية (LTR) */
 html[dir="ltr"] .seg::before {
     left: 4px;
     transform: translateX(calc(var(--idx, 0) * 100%));
 }
 
 .seg button {
-    flex: 1; 
+    flex: 1;
     text-align: center;
     padding: 6px 16px;
     border: 0;
     border-radius: 999px;
-    background: transparent !important; 
+    background: transparent;
     color: #444;
     font: inherit;
     font-weight: 700;
     cursor: pointer;
-    transition: color 0.3s ease;
-    white-space: nowrap; /* هذا هو السطر الجديد الذي يمنع النص من الانقسام */
+    transition: color .3s ease;
+    white-space: nowrap;
 }
 
 .seg button.active {
-    color: #fff; /* تغيير لون النص فقط عند التفعيل */
+    color: #fff;
 }
 
 .pitch {
@@ -371,7 +470,11 @@ html[dir="ltr"] .seg::before {
     transition: left .75s cubic-bezier(.3, .7, .2, 1), top .75s cubic-bezier(.3, .7, .2, 1), opacity .3s, scale .3s, filter .3s;
 }
 
-.pin.leaving { opacity: 0; scale: .6; pointer-events: none; }
+.pin.leaving {
+    opacity: 0;
+    scale: .6;
+    pointer-events: none;
+}
 
 .pitch:not(.in) .pin {
     opacity: 0;
@@ -384,7 +487,7 @@ html[dir="ltr"] .seg::before {
 .face {
     position: relative;
     display: block;
-    width: clamp(38px, 13cqw, 92px);
+    width: clamp(38px, 12cqw, 82px);
     aspect-ratio: 1;
 }
 
@@ -445,7 +548,7 @@ html[dir="ltr"] .seg::before {
         rgba(0, 0, 0, .2);
 }
 
-/* ========== دكة البدلاء ========== */
+/* ========== دكة البدلاء والمدربين ========== */
 .bench-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -490,7 +593,7 @@ html[dir="ltr"] .seg::before {
     color: #666;
 }
 
-/* ========== حالة البحث ========== */
+/* ========== حالة البحث (لاعبون ومدربون) ========== */
 .pl.dim {
     opacity: .2;
     scale: .85;
@@ -660,6 +763,199 @@ html[dir="ltr"] .seg::before {
     }
 }
 
+/* ========== حقوق النشر ========== */
+.site-footer {
+    text-align: center;
+    padding: 24px 20px;
+    margin-top: 40px;
+    border-top: 2px solid #eee;
+    color: #666;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+}
+
+/* ========== حركات وتفاعلات إضافية ========== */
+
+/* 1. الشريط العلوي والأزرار */
+.navbar {
+    animation: navSlideDown .5s cubic-bezier(.2, .8, .2, 1);
+    transition: background-color .3s ease, box-shadow .3s ease;
+}
+
+.navbar.scrolled {
+    background: rgba(255, 255, 255, .98);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+}
+
+.logo {
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.navbar>a:hover .logo {
+    transform: scale(1.07) rotate(-2deg);
+}
+
+.search-toggle i {
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1), color .25s ease;
+}
+
+.search:focus-within .search-toggle i,
+.search-toggle:hover i {
+    transform: scale(1.12) rotate(-8deg);
+}
+
+.search-close {
+    animation: popIn .2s cubic-bezier(.2, .8, .2, 1);
+}
+
+.lang-btn:hover {
+    transform: scale(1.05);
+}
+
+.socials a i {
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+.socials a:hover i {
+    transform: scale(1.15);
+}
+
+.socials a:active,
+.lang-btn:active,
+.seg button:active {
+    transform: scale(.93);
+}
+
+@media (max-width: 640px) {
+    .navbar.search-open .search {
+        animation: searchExpand .28s cubic-bezier(.2, .8, .2, 1);
+    }
+}
+
+@keyframes navSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes searchExpand {
+    from {
+        opacity: .6;
+        transform: scaleX(.88);
+    }
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: scale(.6);
+    }
+}
+
+/* 2. تفاعل اللاعبين داخل الملعب (دون التأثير على حركة تبديل الخطة) */
+.face {
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.pin .name {
+    transition: background-color .25s, transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (hover: hover) {
+    .pin:hover .face {
+        transform: translateY(-5px) scale(1.08);
+    }
+
+    .pin:hover .name {
+        transform: translateY(-2px);
+    }
+}
+
+.pin:active .face {
+    transform: scale(.95);
+}
+
+/* نبض خفيف لشارة القائد */
+.cap {
+    animation: capPulse 2.4s infinite;
+}
+
+@keyframes capPulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(206, 17, 38, .6);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(206, 17, 38, 0);
+    }
+}
+
+/* توهج نابض عند العثور على لاعب في البحث */
+.pl.match .face img {
+    animation: matchGlow 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes matchGlow {
+    from {
+        box-shadow: 0 0 0 3px rgba(206, 17, 38, .45);
+    }
+
+    to {
+        box-shadow: 0 0 0 7px rgba(206, 17, 38, .85);
+    }
+}
+
+/* 3. بطاقات المدربين ودكة البدلاء */
+.sub {
+    animation: cardSlideIn .45s cubic-bezier(.2, .8, .2, 1) calc(min(var(--k, 0), 12) * 45ms) backwards;
+}
+
+.sub img {
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .25s;
+}
+
+.sub strong {
+    transition: color .2s;
+}
+
+.sub:active {
+    translate: 0 0;
+    scale: .98;
+}
+
+@keyframes cardSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(.97);
+    }
+}
+
+/* 4. نافذة التفاصيل ومحتواها */
+#dialogBody>img {
+    animation: modalImgZoom .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.d-info h3,
+.d-info dl div {
+    animation: riseIn .4s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+.d-info dl div:nth-child(1) {
+    animation-delay: 60ms;
+}
+
+.d-info dl div:nth-child(2) {
+    animation-delay: 120ms;
+}
+
+.d-info dl div:nth-child(3) {
+    animation-delay: 180ms;
+}
+
 /* مقولة المدرب في نهاية بطاقته */
 .d-quote {
     margin-top: 14px;
@@ -671,17 +967,31 @@ html[dir="ltr"] .seg::before {
     font-weight: 700;
     line-height: 1.5;
     text-align: center;
-    animation: riseIn .5s cubic-bezier(.2, .8, .2)
+    animation: riseIn .45s cubic-bezier(.2, .8, .2, 1) 220ms backwards;
 }
 
-/* ========== حقوق النشر ========== */
-.site-footer {
-    text-align: center;
-    padding: 24px 20px;
-    margin-top: 40px;
-    border-top: 2px solid #eee;
-    color: #666;
-    font-size: 15px;
-    font-weight: 600;
-    font-family: inherit;
+@keyframes modalImgZoom {
+    from {
+        opacity: .7;
+        transform: scale(1.07);
+    }
+}
+
+@keyframes riseIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+/* احترام إعدادات تقليل الحركة في النظام */
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
 }
